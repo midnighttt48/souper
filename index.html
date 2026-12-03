@@ -130,7 +130,13 @@ function vMenu(v){
 }
 function vKeys(v){
   const l=[...keys].sort((a,b)=>(a.role===b.role?a.label.localeCompare(b.label,'fr',{numeric:true}):a.role==='admin'?-1:1));
-  v.innerHTML=`<p class="mut">Renomme chaque clé avec le prénom de l'élève, puis transmets-lui sa clé.</p><div class="card">${l.map(k=>`<div class="grid" style="grid-template-columns:1fr 90px" data-k="${k.code}"><input value="${E(k.label)}"><b>${E(k.code)}</b></div>`).join('')}</div>`;
+  v.innerHTML=`<div class="card"><b>Ajouter une personne</b><div class="mut">Son prénom sera aussi sa clé de connexion.</div><input id="nk" placeholder="Prénom" style="margin:8px 0"><select id="nr" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;margin-bottom:8px"><option value="guest">Invité</option><option value="admin">Admin</option></select><div class="err" id="nerr"></div><button id="nadd" style="width:100%">Ajouter</button></div><p class="mut">Renomme chaque clé avec le prénom de la personne.</p><div class="card">${l.map(k=>`<div class="grid" style="grid-template-columns:1fr 90px" data-k="${k.code}"><input value="${E(k.label)}"><b>${E(k.code)}</b></div>`).join('')}</div>`;
+  $('#nadd').onclick=async()=>{
+    const name=$('#nk').value.trim().replace(/\s+/g,' ');const code=name.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if(!name){$('#nerr').textContent='Écris un prénom.';return}
+    if(keys.some(k=>k.code===code)){$('#nerr').textContent='Cette clé existe déjà.';return}
+    try{await rpc('s_add_key',{p_code:me.code,p_new:code,p_label:name,p_role:$('#nr').value});await load();render()}catch(e){$('#nerr').textContent="Ajout impossible (le SQL a-t-il été lancé ?).";}
+  };
   v.querySelectorAll('[data-k] input').forEach(i=>i.onchange=async()=>{try{await rpc('s_rename_key',{p_code:me.code,p_target:i.closest('[data-k]').dataset.k,p_label:i.value})}catch(e){alert('Impossible.')}});
 }
 setInterval(()=>{if(me&&['mine','all','totals'].includes(tab))refresh()},15000);
